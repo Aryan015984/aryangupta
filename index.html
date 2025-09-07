@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM-Powered AI Interview Coach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .typing-animation {
+            border-right: 2px solid #3b82f6;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { border-color: #3b82f6; }
+            51%, 100% { border-color: transparent; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .progress-bar {
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .ai-thinking {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .message-bubble {
+            max-width: 85%;
+            word-wrap: break-word;
+        }
+        
+        .ai-message {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .user-message {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            margin-left: auto;
+        }
+        
+        .score-circle {
+            background: conic-gradient(from 0deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+            border-radius: 50%;
+            padding: 3px;
+        }
+        
+        .score-inner {
+            background: white;
+            border-radius: 50%;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .chat-container {
+            height: 500px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .loading-dots {
+            display: inline-block;
+        }
+        
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect shadow-lg border-b border-white/20 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg floating-animation">
+                            <span class="text-white font-bold text-xl">🤖</span>
+                        </div>
+                        <div class="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full animate-pulse"></div>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold gradient-text">LLM AI Interview Coach</h1>
+                        <p class="text-sm text-gray-600">Powered by Advanced Language Models</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 text-sm text-gray-600">
+                        <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span>AI Online</span>
+                    </div>
+                    <div id="sessionTimer" class="text-sm text-white bg-gradient-to-r from-blue-500 to-purple-500 px-4 py-2 rounded-full shadow-lg neon-glow">
+                        Session: 00:00
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-6 py-8">
+        <!-- Setup Phase -->
+        <div id="setupPhase" class="glass-effect rounded-3xl shadow-2xl p-10 mb-8 card-hover">
+            <div class="text-center mb-10">
+                <div class="inline-block p-4 bg-gradient-to-r from-blue-100 to-purple-100 rounded-2xl mb-6">
+                    <span class="text-4xl">🧠</span>
+                </div>
+                <h2 class="text-4xl font-bold gradient-text mb-4">AI-Powered Interview Simulation</h2>
+                <p class="text-gray-600 text-xl max-w-3xl mx-auto">Experience realistic interviews with our advanced AI interviewer that adapts to your responses and provides intelligent feedback</p>
+            </div>
+
+            <!-- AI Model Selection -->
+            <div class="mb-8">
+                <div class="text-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Choose Your AI Interviewer</h3>
+                    <p class="text-gray-600">Select the AI model that will conduct your interview</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="ai-model-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-blue-500 transition-all duration-300 bg-gradient-to-br from-blue-50 to-cyan-50 hover:shadow-xl card-hover" data-model="gpt-4">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">🚀</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">GPT-4 Turbo</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Most advanced reasoning and contextual understanding</p>
+                            <div class="mt-4 flex justify-center space-x-2">
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">Advanced</span>
+                                <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">Contextual</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-model-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-green-500 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:shadow-xl card-hover" data-model="claude-3">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">🎯</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Claude-3 Sonnet</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Excellent analytical thinking and detailed feedback</p>
+                            <div class="mt-4 flex justify-center space-x-2">
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Analytical</span>
+                                <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Detailed</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ai-model-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-purple-500 transition-all duration-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:shadow-xl card-hover" data-model="gemini-pro">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">⚡</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Gemini Pro</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Fast responses with creative problem-solving approach</p>
+                            <div class="mt-4 flex justify-center space-x-2">
+                                <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Fast</span>
+                                <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Creative</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Role Selection -->
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-100">
+                    <div class="flex items-center mb-4">
+                        <span class="text-2xl mr-3">👨‍💼</span>
+                        <label class="block text-lg font-bold text-gray-800">Target Job Role</label>
+                    </div>
+                    <select id="jobRole" class="w-full p-4 border-2 border-blue-200 rounded-xl focus:ring-4 focus:ring-blue-200 focus:border-blue-500 transition-all bg-white shadow-sm">
+                        <option value="">Select a role...</option>
+                        <option value="software-engineer">💻 Software Engineer</option>
+                        <option value="product-manager">📊 Product Manager</option>
+                        <option value="data-scientist">🔬 Data Scientist</option>
+                        <option value="frontend-developer">🎨 Frontend Developer</option>
+                        <option value="backend-developer">⚙️ Backend Developer</option>
+                        <option value="devops-engineer">🚀 DevOps Engineer</option>
+                        <option value="ui-ux-designer">🎯 UI/UX Designer</option>
+                        <option value="marketing-manager">📈 Marketing Manager</option>
+                        <option value="sales-representative">💼 Sales Representative</option>
+                        <option value="business-analyst">📋 Business Analyst</option>
+                    </select>
+                </div>
+
+                <!-- Experience Level -->
+                <div class="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-2xl border border-purple-100">
+                    <div class="flex items-center mb-4">
+                        <span class="text-2xl mr-3">📊</span>
+                        <label class="block text-lg font-bold text-gray-800">Experience Level</label>
+                    </div>
+                    <select id="experienceLevel" class="w-full p-4 border-2 border-purple-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-500 transition-all bg-white shadow-sm">
+                        <option value="entry">🌱 Entry Level (0-2 years)</option>
+                        <option value="mid">🌿 Mid Level (3-5 years)</option>
+                        <option value="senior">🌳 Senior Level (6-10 years)</option>
+                        <option value="lead">🏆 Lead/Principal (10+ years)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Interview Type -->
+            <div class="mt-10">
+                <div class="text-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Interview Focus</h3>
+                    <p class="text-gray-600">Choose the type of interview simulation</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="interview-type-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-blue-500 transition-all duration-300 bg-gradient-to-br from-blue-50 to-cyan-50 hover:shadow-xl card-hover" data-type="technical">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">💻</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Technical Interview</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Deep dive into technical skills, problem-solving, and domain expertise</p>
+                        </div>
+                    </div>
+                    <div class="interview-type-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-green-500 transition-all duration-300 bg-gradient-to-br from-green-50 to-emerald-50 hover:shadow-xl card-hover" data-type="behavioral">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">🤝</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Behavioral Interview</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Explore past experiences, leadership, and soft skills using STAR method</p>
+                        </div>
+                    </div>
+                    <div class="interview-type-card group p-6 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-purple-500 transition-all duration-300 bg-gradient-to-br from-purple-50 to-pink-50 hover:shadow-xl card-hover" data-type="mixed">
+                        <div class="text-center">
+                            <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                <span class="text-white text-2xl">🎯</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3">Mixed Interview</h3>
+                            <p class="text-gray-600 text-sm leading-relaxed">Comprehensive interview combining technical and behavioral questions</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interview Duration -->
+            <div class="mt-8">
+                <div class="bg-gradient-to-br from-gray-50 to-slate-50 p-6 rounded-2xl border border-gray-100">
+                    <div class="flex items-center mb-4">
+                        <span class="text-2xl mr-3">⏱️</span>
+                        <label class="block text-lg font-bold text-gray-800">Interview Duration</label>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="duration-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 transition-all text-center" data-duration="15">
+                            <div class="text-2xl font-bold text-blue-600">15</div>
+                            <div class="text-sm text-gray-600">Minutes</div>
+                            <div class="text-xs text-gray-500 mt-1">Quick Practice</div>
+                        </div>
+                        <div class="duration-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 transition-all text-center" data-duration="30">
+                            <div class="text-2xl font-bold text-blue-600">30</div>
+                            <div class="text-sm text-gray-600">Minutes</div>
+                            <div class="text-xs text-gray-500 mt-1">Standard</div>
+                        </div>
+                        <div class="duration-card p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-blue-500 transition-all text-center" data-duration="45">
+                            <div class="text-2xl font-bold text-blue-600">45</div>
+                            <div class="text-sm text-gray-600">Minutes</div>
+                            <div class="text-xs text-gray-500 mt-1">Comprehensive</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 text-center">
+                <button id="startInterview" class="relative bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 text-white px-12 py-5 rounded-2xl font-bold text-lg hover:from-blue-700 hover:via-purple-700 hover:to-indigo-700 transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed shadow-2xl neon-glow group" disabled>
+                    <span class="relative z-10 flex items-center justify-center">
+                        <span class="mr-3">🤖</span>
+                        Start AI Interview
+                        <span class="ml-3 group-hover:translate-x-1 transition-transform">→</span>
+                    </span>
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-400 to-purple-400 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity"></div>
+                </button>
+                <p class="text-gray-500 text-sm mt-4">✨ Experience realistic AI-powered interview simulation</p>
+            </div>
+        </div>
+
+        <!-- Interview Phase -->
+        <div id="interviewPhase" class="hidden">
+            <!-- Progress Bar -->
+            <div class="glass-effect rounded-2xl p-6 mb-6 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-2xl">🎯</span>
+                        <span class="text-lg font-bold text-gray-800">Interview Progress</span>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="progressText" class="text-sm font-medium text-gray-600 bg-white px-3 py-1 rounded-full">In Progress</span>
+                        <div id="timeRemaining" class="text-sm font-medium text-blue-600 bg-blue-50 px-3 py-1 rounded-full">30:00</div>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3 shadow-inner">
+                    <div id="progressBar" class="progress-bar bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-500 h-3 rounded-full shadow-sm" style="width: 0%"></div>
+                </div>
+                <div class="mt-2 text-xs text-gray-500 text-center">AI is analyzing your responses in real-time 🧠</div>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6">
+                <!-- Chat Interface -->
+                <div class="lg:col-span-3">
+                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                        <!-- Chat Header -->
+                        <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                                    <span class="text-2xl">🤖</span>
+                                </div>
+                                <div>
+                                    <h3 class="text-xl font-bold">AI Interviewer</h3>
+                                    <p class="text-blue-100 text-sm">Powered by <span id="selectedModel">Advanced LLM</span></p>
+                                </div>
+                                <div class="ml-auto flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                                    <span class="text-sm">Active</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages -->
+                        <div id="chatContainer" class="chat-container p-6 space-y-4">
+                            <div class="ai-message message-bubble p-4 rounded-2xl">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <span class="text-blue-600 text-sm">🤖</span>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm text-gray-600 mb-1">AI Interviewer</div>
+                                        <div class="text-gray-800">Hello! I'm your AI interviewer today. I'm excited to learn more about you and your experience. Let's start with a brief introduction - could you tell me about yourself and what brings you to this interview?</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Input Area -->
+                        <div class="border-t border-gray-200 p-6">
+                            <div class="flex space-x-4">
+                                <div class="flex-1">
+                                    <textarea id="responseInput" class="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" rows="3" placeholder="Type your response here..."></textarea>
+                                    <div class="flex items-center justify-between mt-2">
+                                        <div class="text-xs text-gray-500">
+                                            <span id="charCount">0</span> characters
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button id="voiceInput" class="text-gray-400 hover:text-blue-600 transition-colors" title="Voice Input">
+                                                🎤
+                                            </button>
+                                            <button id="clearInput" class="text-gray-400 hover:text-red-600 transition-colors" title="Clear">
+                                                🗑️
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2">
+                                    <button id="sendResponse" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Send
+                                    </button>
+                                    <button id="skipQuestion" class="bg-gray-200 text-gray-700 px-6 py-2 rounded-xl text-sm hover:bg-gray-300 transition-colors">
+                                        Skip
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="space-y-6">
+                    <!-- Session Info -->
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="mr-2">📋</span>
+                            Session Details
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Role:</span>
+                                <span id="sessionRole" class="font-medium">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Type:</span>
+                                <span id="sessionType" class="font-medium">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Level:</span>
+                                <span id="sessionLevel" class="font-medium">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">AI Model:</span>
+                                <span id="sessionModel" class="font-medium">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-time Analysis -->
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="mr-2">📊</span>
+                            Live Analysis
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Communication</span>
+                                    <span id="commScore">-</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div id="commBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Technical Depth</span>
+                                    <span id="techScore">-</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div id="techBar" class="bg-green-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Clarity</span>
+                                    <span id="clarityScore">-</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div id="clarityBar" class="bg-purple-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Insights -->
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
+                        <h3 class="font-semibold text-gray-900 mb-3 flex items-center">
+                            <span class="mr-2">💡</span>
+                            AI Insights
+                        </h3>
+                        <div id="aiInsights" class="text-sm text-gray-700 space-y-2">
+                            <div class="flex items-start space-x-2">
+                                <span class="text-blue-500 mt-1">•</span>
+                                <span>AI is analyzing your responses...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="bg-white rounded-xl p-6 shadow-lg">
+                        <h3 class="font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                        <div class="space-y-2">
+                            <button id="pauseInterview" class="w-full bg-yellow-100 text-yellow-800 py-2 px-4 rounded-lg text-sm hover:bg-yellow-200 transition-colors">
+                                ⏸️ Pause Interview
+                            </button>
+                            <button id="endInterview" class="w-full bg-red-100 text-red-800 py-2 px-4 rounded-lg text-sm hover:bg-red-200 transition-colors">
+                                🛑 End Interview
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Phase -->
+        <div id="summaryPhase" class="hidden">
+            <div class="glass-effect rounded-3xl shadow-2xl p-10 card-hover">
+                <div class="text-center mb-10">
+                    <div class="relative inline-block mb-6">
+                        <div class="w-20 h-20 bg-gradient-to-r from-green-500 via-blue-500 to-purple-500 rounded-full flex items-center justify-center mx-auto shadow-2xl floating-animation">
+                            <span class="text-white text-3xl">🎉</span>
+                        </div>
+                        <div class="absolute -top-2 -right-2 w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center">
+                            <span class="text-yellow-800 text-sm">✨</span>
+                        </div>
+                    </div>
+                    <h2 class="text-4xl font-bold gradient-text mb-4">Interview Analysis Complete!</h2>
+                    <p class="text-gray-600 text-xl">Here's your comprehensive AI-generated performance report</p>
+                </div>
+
+                <!-- Overall Score -->
+                <div class="grid md:grid-cols-3 gap-8 mb-10">
+                    <div class="text-center">
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">Overall Score</h3>
+                            <div class="score-circle w-24 h-24 mx-auto mb-4">
+                                <div class="score-inner">
+                                    <div id="finalScore" class="text-3xl font-bold text-blue-600">8.5</div>
+                                </div>
+                            </div>
+                            <div class="text-gray-600">out of 10</div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">AI Confidence</h3>
+                            <div id="aiConfidence" class="text-3xl font-bold text-green-600 mb-2">94%</div>
+                            <div class="text-gray-600">Analysis Accuracy</div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <div class="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-6">
+                            <h3 class="font-semibold text-gray-900 mb-4">Interview Duration</h3>
+                            <div id="totalDuration" class="text-3xl font-bold text-purple-600 mb-2">28:45</div>
+                            <div class="text-gray-600">Minutes</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Analysis -->
+                <div class="grid md:grid-cols-2 gap-8 mb-8">
+                    <!-- Strengths -->
+                    <div class="bg-white rounded-2xl p-6 shadow-lg">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="text-green-500 mr-2">💪</span>
+                            Key Strengths
+                        </h3>
+                        <div id="aiStrengths" class="space-y-3">
+                            <!-- AI-generated strengths will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Areas for Improvement -->
+                    <div class="bg-white rounded-2xl p-6 shadow-lg">
+                        <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                            <span class="text-orange-500 mr-2">📈</span>
+                            Growth Opportunities
+                        </h3>
+                        <div id="aiImprovements" class="space-y-3">
+                            <!-- AI-generated improvements will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Detailed Feedback -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg mb-8">
+                    <h3 class="font-semibold text-gray-900 mb-6 flex items-center">
+                        <span class="text-blue-500 mr-2">🤖</span>
+                        AI Interviewer's Detailed Feedback
+                    </h3>
+                    <div id="aiDetailedFeedback" class="prose max-w-none text-gray-700">
+                        <!-- Detailed AI feedback will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Personalized Recommendations -->
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-8 mb-8">
+                    <h3 class="font-semibold text-gray-900 mb-6 flex items-center">
+                        <span class="text-blue-500 mr-2">🎯</span>
+                        Personalized Learning Path
+                    </h3>
+                    <div id="learningPath" class="grid md:grid-cols-2 gap-6">
+                        <!-- AI-generated learning recommendations will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex justify-center space-x-6">
+                    <button id="exportReport" class="group bg-gradient-to-r from-green-500 to-emerald-500 text-white px-8 py-4 rounded-2xl font-bold hover:from-green-600 hover:to-emerald-600 transition-all transform hover:scale-105 shadow-lg flex items-center">
+                        <span class="mr-2 group-hover:rotate-12 transition-transform">📄</span>
+                        Export Report
+                    </button>
+                    <button id="scheduleFollowUp" class="group bg-gradient-to-r from-purple-500 to-pink-500 text-white px-8 py-4 rounded-2xl font-bold hover:from-purple-600 hover:to-pink-600 transition-all transform hover:scale-105 shadow-lg flex items-center">
+                        <span class="mr-2 group-hover:rotate-12 transition-transform">📅</span>
+                        Schedule Follow-up
+                    </button>
+                    <button id="startNewInterview" class="group bg-gradient-to-r from-blue-500 to-purple-500 text-white px-8 py-4 rounded-2xl font-bold hover:from-blue-600 hover:to-purple-600 transition-all transform hover:scale-105 shadow-lg flex items-center">
+                        <span class="mr-2 group-hover:rotate-12 transition-transform">🔄</span>
+                        New Interview
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copyright Footer -->
+    <footer class="mt-16 py-8 border-t border-white/20">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="glass-effect rounded-2xl p-6 text-center">
+                <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                            <span class="text-white font-bold text-sm">🤖</span>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm font-semibold text-gray-800">LLM AI Interview Coach</div>
+                            <div class="text-xs text-gray-600">Advanced AI-Powered Interview Simulation</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center md:text-right">
+                        <div class="text-sm text-gray-700 mb-1">
+                            © 2024 LLM AI Interview Coach. All rights reserved.
+                        </div>
+                        <div class="text-xs text-gray-600">
+                            Created with ❤️ by <span class="font-semibold text-blue-600">Aryan Gupta</span> | 
+                            Powered by Advanced Language Models
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">
+                            Designed for realistic interview preparation and skill enhancement
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <div class="flex flex-wrap justify-center items-center space-x-6 text-xs text-gray-500">
+                        <span class="flex items-center space-x-1">
+                            <span>🔒</span>
+                            <span>Privacy Protected</span>
+                        </span>
+                        <span class="flex items-center space-x-1">
+                            <span>🚀</span>
+                            <span>AI-Powered</span>
+                        </span>
+                        <span class="flex items-center space-x-1">
+                            <span>⚡</span>
+                            <span>Real-time Analysis</span>
+                        </span>
+                        <span class="flex items-center space-x-1">
+                            <span>🎯</span>
+                            <span>Personalized Feedback</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Application State
+        let interviewState = {
+            aiModel: '',
+            role: '',
+            experienceLevel: 'mid',
+            type: '',
+            duration: 30,
+            startTime: null,
+            endTime: null,
+            messages: [],
+            currentAnalysis: {
+                communication: 0,
+                technical: 0,
+                clarity: 0
+            },
+            sessionTimer: null,
+            countdownTimer: null,
+            isPaused: false,
+            isEnded: false
+        };
+
+        // AI Model Configurations
+        const aiModels = {
+            'gpt-4': {
+                name: 'GPT-4 Turbo',
+                description: 'Advanced reasoning and contextual understanding',
+                systemPrompt: 'You are an expert technical interviewer with 15+ years of experience. Conduct a realistic, engaging interview.'
+            },
+            'claude-3': {
+                name: 'Claude-3 Sonnet',
+                description: 'Excellent analytical thinking and detailed feedback',
+                systemPrompt: 'You are a senior hiring manager known for thorough, analytical interviews and constructive feedback.'
+            },
+            'gemini-pro': {
+                name: 'Gemini Pro',
+                description: 'Fast responses with creative problem-solving',
+                systemPrompt: 'You are an innovative tech lead who values creative problem-solving and clear communication.'
+            }
+        };
+
+        // Interview Templates by Role and Type
+        const interviewTemplates = {
+            'software-engineer': {
+                technical: {
+                    intro: "Let's dive into your technical background. I'd like to understand your approach to software development.",
+                    topics: ['algorithms', 'system design', 'coding practices', 'debugging', 'performance optimization'],
+                    followUpQuestions: [
+                        "Can you walk me through your problem-solving process?",
+                        "How do you approach code reviews?",
+                        "Tell me about a challenging technical problem you solved recently."
+                    ]
+                },
+                behavioral: {
+                    intro: "I'd like to learn about your experiences working in teams and handling challenges.",
+                    topics: ['teamwork', 'leadership', 'conflict resolution', 'project management', 'learning'],
+                    followUpQuestions: [
+                        "Describe a time when you had to work with a difficult team member.",
+                        "Tell me about a project that didn't go as planned.",
+                        "How do you stay updated with new technologies?"
+                    ]
+                }
+            },
+            'product-manager': {
+                technical: {
+                    intro: "Let's discuss your approach to product strategy and technical decision-making.",
+                    topics: ['product strategy', 'data analysis', 'technical trade-offs', 'user research', 'metrics'],
+                    followUpQuestions: [
+                        "How do you prioritize features with limited resources?",
+                        "Walk me through your process for making data-driven decisions.",
+                        "How do you work with engineering teams on technical requirements?"
+                    ]
+                },
+                behavioral: {
+                    intro: "I'd like to understand your leadership style and how you handle stakeholder management.",
+                    topics: ['stakeholder management', 'leadership', 'communication', 'decision making', 'influence'],
+                    followUpQuestions: [
+                        "Tell me about a time you had to influence without authority.",
+                        "Describe a situation where you had to make a difficult product decision.",
+                        "How do you handle conflicting feedback from different stakeholders?"
+                    ]
+                }
+            }
+        };
+
+        // DOM Elements
+        const setupPhase = document.getElementById('setupPhase');
+        const interviewPhase = document.getElementById('interviewPhase');
+        const summaryPhase = document.getElementById('summaryPhase');
+        const startInterviewBtn = document.getElementById('startInterview');
+        const chatContainer = document.getElementById('chatContainer');
+        const responseInput = document.getElementById('responseInput');
+        const sendResponseBtn = document.getElementById('sendResponse');
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            updateStartButton();
+        });
+
+        function setupEventListeners() {
+            // Setup phase listeners
+            document.getElementById('jobRole').addEventListener('change', updateStartButton);
+            
+            // AI Model selection
+            document.querySelectorAll('.ai-model-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.ai-model-card').forEach(c => 
+                        c.classList.remove('border-blue-500', 'border-green-500', 'border-purple-500'));
+                    this.classList.add('border-' + (this.dataset.model === 'gpt-4' ? 'blue' : 
+                                                   this.dataset.model === 'claude-3' ? 'green' : 'purple') + '-500');
+                    interviewState.aiModel = this.dataset.model;
+                    updateStartButton();
+                });
+            });
+
+            // Interview type selection
+            document.querySelectorAll('.interview-type-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.interview-type-card').forEach(c => 
+                        c.classList.remove('border-blue-500', 'border-green-500', 'border-purple-500'));
+                    this.classList.add('border-' + (this.dataset.type === 'technical' ? 'blue' : 
+                                                   this.dataset.type === 'behavioral' ? 'green' : 'purple') + '-500');
+                    interviewState.type = this.dataset.type;
+                    updateStartButton();
+                });
+            });
+
+            // Duration selection
+            document.querySelectorAll('.duration-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.duration-card').forEach(c => 
+                        c.classList.remove('border-blue-500', 'bg-blue-50'));
+                    this.classList.add('border-blue-500', 'bg-blue-50');
+                    interviewState.duration = parseInt(this.dataset.duration);
+                });
+            });
+
+            // Set default duration
+            document.querySelector('[data-duration="30"]').click();
+
+            // Interview phase listeners
+            startInterviewBtn.addEventListener('click', startInterview);
+            sendResponseBtn.addEventListener('click', sendResponse);
+            document.getElementById('skipQuestion').addEventListener('click', skipQuestion);
+            document.getElementById('clearInput').addEventListener('click', () => responseInput.value = '');
+            document.getElementById('pauseInterview').addEventListener('click', pauseInterview);
+            document.getElementById('endInterview').addEventListener('click', endInterview);
+            
+            // Input listeners
+            responseInput.addEventListener('input', updateCharCount);
+            responseInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendResponse();
+                }
+            });
+
+            // Summary phase listeners
+            document.getElementById('exportReport').addEventListener('click', exportReport);
+            document.getElementById('scheduleFollowUp').addEventListener('click', scheduleFollowUp);
+            document.getElementById('startNewInterview').addEventListener('click', startNewInterview);
+        }
+
+        function updateStartButton() {
+            const hasRole = document.getElementById('jobRole').value !== '';
+            const hasModel = interviewState.aiModel !== '';
+            const hasType = interviewState.type !== '';
+            startInterviewBtn.disabled = !(hasRole && hasModel && hasType);
+        }
+
+        function updateCharCount() {
+            const count = responseInput.value.length;
+            document.getElementById('charCount').textContent = count;
+        }
+
+        function startInterview() {
+            // Capture all settings
+            interviewState.role = document.getElementById('jobRole').value;
+            interviewState.experienceLevel = document.getElementById('experienceLevel').value;
+            interviewState.startTime = new Date();
+            interviewState.messages = [];
+
+            // Update UI
+            setupPhase.classList.add('hidden');
+            interviewPhase.classList.remove('hidden');
+            
+            // Update session info
+            document.getElementById('sessionRole').textContent = formatRoleName(interviewState.role);
+            document.getElementById('sessionType').textContent = formatTypeName(interviewState.type);
+            document.getElementById('sessionLevel').textContent = formatExperienceLevel(interviewState.experienceLevel);
+            document.getElementById('sessionModel').textContent = aiModels[interviewState.aiModel].name;
+            document.getElementById('selectedModel').textContent = aiModels[interviewState.aiModel].name;
+
+            // Start timers
+            startSessionTimer();
+            startCountdownTimer();
+
+            // Initialize AI conversation
+            initializeAIConversation();
+        }
+
+        function startSessionTimer() {
+            interviewState.sessionTimer = setInterval(() => {
+                if (!interviewState.isPaused) {
+                    const elapsed = Math.floor((new Date() - interviewState.startTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    document.getElementById('sessionTimer').textContent = 
+                        `Session: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+
+        function startCountdownTimer() {
+            let remainingTime = interviewState.duration * 60; // Convert to seconds
+            
+            interviewState.countdownTimer = setInterval(() => {
+                if (!interviewState.isPaused && remainingTime > 0) {
+                    remainingTime--;
+                    const minutes = Math.floor(remainingTime / 60);
+                    const seconds = remainingTime % 60;
+                    document.getElementById('timeRemaining').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    // Update progress bar
+                    const progress = ((interviewState.duration * 60 - remainingTime) / (interviewState.duration * 60)) * 100;
+                    document.getElementById('progressBar').style.width = `${progress}%`;
+                    
+                    if (remainingTime === 0) {
+                        endInterview();
+                    }
+                }
+            }, 1000);
+        }
+
+        function initializeAIConversation() {
+            // Clear chat container except for the initial message
+            const initialMessage = chatContainer.querySelector('.ai-message');
+            chatContainer.innerHTML = '';
+            chatContainer.appendChild(initialMessage);
+
+            // Generate personalized opening based on role and type
+            setTimeout(() => {
+                const template = interviewTemplates[interviewState.role]?.[interviewState.type];
+                if (template) {
+                    addAIMessage(template.intro);
+                } else {
+                    addAIMessage("Great! Let's begin our interview. I'm looking forward to learning more about your experience and skills.");
+                }
+            }, 1500);
+        }
+
+        function addAIMessage(message, isThinking = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'ai-message message-bubble p-4 rounded-2xl fade-in';
+            
+            messageDiv.innerHTML = `
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span class="text-blue-600 text-sm">🤖</span>
+                    </div>
+                    <div class="flex-1">
+                        <div class="text-sm text-gray-600 mb-1">AI Interviewer</div>
+                        <div class="text-gray-800 ${isThinking ? 'ai-thinking' : ''}">${message}</div>
+                    </div>
+                </div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Store in conversation history
+            interviewState.messages.push({
+                role: 'assistant',
+                content: message,
+                timestamp: new Date()
+            });
+        }
+
+        function addUserMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'user-message message-bubble p-4 rounded-2xl fade-in ml-auto';
+            
+            messageDiv.innerHTML = `
+                <div class="flex items-start space-x-3 justify-end">
+                    <div class="flex-1 text-right">
+                        <div class="text-sm text-blue-100 mb-1">You</div>
+                        <div class="text-white">${message}</div>
+                    </div>
+                    <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <span class="text-white text-sm">👤</span>
+                    </div>
+                </div>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            
+            // Store in conversation history
+            interviewState.messages.push({
+                role: 'user',
+                content: message,
+                timestamp: new Date()
+            });
+        }
+
+        function sendResponse() {
+            const response = responseInput.value.trim();
+            if (!response) return;
+
+            // Add user message to chat
+            addUserMessage(response);
+            
+            // Clear input
+            responseInput.value = '';
+            updateCharCount();
+            
+            // Disable send button temporarily
+            sendResponseBtn.disabled = true;
+            sendResponseBtn.textContent = 'Processing...';
+            
+            // Show AI thinking
+            addAIMessage('Analyzing your response<span class="loading-dots"></span>', true);
+            
+            // Simulate AI processing and generate response
+            setTimeout(() => {
+                // Remove thinking message
+                const thinkingMessage = chatContainer.querySelector('.ai-thinking').closest('.ai-message');
+                if (thinkingMessage) {
+                    thinkingMessage.remove();
+                }
+                
+                // Generate AI response
+                generateAIResponse(response);
+                
+                // Re-enable send button
+                sendResponseBtn.disabled = false;
+                sendResponseBtn.textContent = 'Send';
+                
+                // Update real-time analysis
+                updateRealTimeAnalysis(response);
+                
+            }, 2000 + Math.random() * 2000); // 2-4 seconds delay
+        }
+
+        function generateAIResponse(userResponse) {
+            // Simulate advanced AI response generation
+            const responses = generateContextualResponse(userResponse);
+            addAIMessage(responses.main);
+            
+            // Sometimes add follow-up questions
+            if (Math.random() > 0.6) {
+                setTimeout(() => {
+                    addAIMessage(responses.followUp);
+                }, 1000);
+            }
+        }
+
+        function generateContextualResponse(userResponse) {
+            const template = interviewTemplates[interviewState.role]?.[interviewState.type];
+            const responseLength = userResponse.length;
+            const hasExamples = userResponse.toLowerCase().includes('example') || userResponse.toLowerCase().includes('instance');
+            const isDetailed = responseLength > 200;
+            
+            let mainResponse = '';
+            let followUp = '';
+            
+            if (interviewState.type === 'technical') {
+                if (isDetailed && hasExamples) {
+                    mainResponse = "Excellent! I appreciate the detailed explanation and concrete examples. Your technical depth is impressive.";
+                    followUp = "Let's dive deeper - how would you scale this solution for millions of users?";
+                } else if (isDetailed) {
+                    mainResponse = "Good technical explanation. I can see you understand the concepts well.";
+                    followUp = "Could you provide a specific example of when you've implemented something similar?";
+                } else {
+                    mainResponse = "I'd like to hear more detail about your approach. Can you walk me through your thought process?";
+                    followUp = "What challenges might you encounter with this approach?";
+                }
+            } else {
+                if (hasExamples && isDetailed) {
+                    mainResponse = "That's a great example! I can see how you handled that situation effectively.";
+                    followUp = "What would you do differently if you faced a similar situation again?";
+                } else if (isDetailed) {
+                    mainResponse = "Thank you for sharing that experience. I can see you put thought into your approach.";
+                    followUp = "Can you tell me about the specific actions you took in that situation?";
+                } else {
+                    mainResponse = "I'd love to hear more details about that experience. Can you walk me through what happened?";
+                    followUp = "What was the outcome, and how did you measure success?";
+                }
+            }
+            
+            return { main: mainResponse, followUp: followUp };
+        }
+
+        function updateRealTimeAnalysis(response) {
+            // Simulate real-time analysis scoring
+            const length = response.length;
+            const hasExamples = response.toLowerCase().includes('example') || response.toLowerCase().includes('instance');
+            const hasMetrics = /\d+/.test(response);
+            const isStructured = response.split('.').length > 2;
+            
+            // Calculate scores (0-100)
+            let commScore = Math.min(100, 40 + (length / 10) + (hasExamples ? 20 : 0) + (isStructured ? 15 : 0));
+            let techScore = Math.min(100, 30 + (length / 8) + (hasMetrics ? 25 : 0) + (hasExamples ? 20 : 0));
+            let clarityScore = Math.min(100, 50 + (isStructured ? 25 : 0) + (length > 100 ? 15 : 0));
+            
+            // Add some randomness for realism
+            commScore += (Math.random() - 0.5) * 10;
+            techScore += (Math.random() - 0.5) * 10;
+            clarityScore += (Math.random() - 0.5) * 10;
+            
+            // Ensure scores are within bounds
+            commScore = Math.max(0, Math.min(100, commScore));
+            techScore = Math.max(0, Math.min(100, techScore));
+            clarityScore = Math.max(0, Math.min(100, clarityScore));
+            
+            // Update UI
+            document.getElementById('commScore').textContent = commScore.toFixed(1);
+            document.getElementById('techScore').textContent = techScore.toFixed(1);
+            document.getElementById('clarityScore').textContent = clarityScore.toFixed(1);
+            
+            document.getElementById('commBar').style.width = `${commScore}%`;
+            document.getElementById('techBar').style.width = `${techScore}%`;
+            document.getElementById('clarityBar').style.width = `${clarityScore}%`;
+            
+            // Store in state
+            interviewState.currentAnalysis = {
+                communication: commScore,
+                technical: techScore,
+                clarity: clarityScore
+            };
+            
+            // Update AI insights
+            updateAIInsights(commScore, techScore, clarityScore);
+        }
+
+        function updateAIInsights(comm, tech, clarity) {
+            const insights = [];
+            
+            if (comm > 80) insights.push("Strong communication skills demonstrated");
+            else if (comm < 50) insights.push("Consider providing more detailed explanations");
+            
+            if (tech > 80) insights.push("Excellent technical depth in responses");
+            else if (tech < 50) insights.push("Try to include more technical details and examples");
+            
+            if (clarity > 80) insights.push("Very clear and well-structured responses");
+            else if (clarity < 50) insights.push("Focus on organizing your thoughts more clearly");
+            
+            if (insights.length === 0) {
+                insights.push("Keep up the good work! Your responses are well-balanced.");
+            }
+            
+            const insightsContainer = document.getElementById('aiInsights');
+            insightsContainer.innerHTML = insights.map(insight => `
+                <div class="flex items-start space-x-2">
+                    <span class="text-blue-500 mt-1">•</span>
+                    <span>${insight}</span>
+                </div>
+            `).join('');
+        }
+
+        function skipQuestion() {
+            addAIMessage("No problem! Let's move on to the next topic. Tell me about a challenging project you've worked on recently.");
+        }
+
+        function pauseInterview() {
+            interviewState.isPaused = !interviewState.isPaused;
+            const pauseBtn = document.getElementById('pauseInterview');
+            
+            if (interviewState.isPaused) {
+                pauseBtn.innerHTML = '▶️ Resume Interview';
+                pauseBtn.classList.remove('bg-yellow-100', 'text-yellow-800', 'hover:bg-yellow-200');
+                pauseBtn.classList.add('bg-green-100', 'text-green-800', 'hover:bg-green-200');
+                addAIMessage("Interview paused. Take your time, and click resume when you're ready to continue.");
+            } else {
+                pauseBtn.innerHTML = '⏸️ Pause Interview';
+                pauseBtn.classList.remove('bg-green-100', 'text-green-800', 'hover:bg-green-200');
+                pauseBtn.classList.add('bg-yellow-100', 'text-yellow-800', 'hover:bg-yellow-200');
+                addAIMessage("Welcome back! Let's continue where we left off.");
+            }
+        }
+
+        function endInterview() {
+            if (!confirm('Are you sure you want to end the interview? This will generate your final report.')) {
+                return;
+            }
+            
+            interviewState.isEnded = true;
+            interviewState.endTime = new Date();
+            
+            // Clear timers
+            if (interviewState.sessionTimer) clearInterval(interviewState.sessionTimer);
+            if (interviewState.countdownTimer) clearInterval(interviewState.countdownTimer);
+            
+            // Show summary
+            showSummary();
+        }
+
+        function showSummary() {
+            interviewPhase.classList.add('hidden');
+            summaryPhase.classList.remove('hidden');
+            
+            generateAISummary();
+        }
+
+        function generateAISummary() {
+            // Calculate overall score
+            const analysis = interviewState.currentAnalysis;
+            const overallScore = (analysis.communication + analysis.technical + analysis.clarity) / 30; // Convert to 0-10 scale
+            
+            document.getElementById('finalScore').textContent = overallScore.toFixed(1);
+            
+            // Calculate duration
+            const duration = Math.floor((interviewState.endTime - interviewState.startTime) / 1000);
+            const minutes = Math.floor(duration / 60);
+            const seconds = duration % 60;
+            document.getElementById('totalDuration').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Generate AI confidence score
+            const confidence = Math.min(100, 85 + (interviewState.messages.length * 2));
+            document.getElementById('aiConfidence').textContent = `${confidence}%`;
+            
+            // Generate strengths and improvements
+            generateAIFeedback(overallScore, analysis);
+        }
+
+        function generateAIFeedback(overallScore, analysis) {
+            // Generate strengths
+            const strengths = [];
+            if (analysis.communication > 70) strengths.push("Excellent communication skills with clear, articulate responses");
+            if (analysis.technical > 70) strengths.push("Strong technical knowledge and problem-solving approach");
+            if (analysis.clarity > 70) strengths.push("Well-structured responses with logical flow");
+            if (overallScore > 7) strengths.push("Confident and professional demeanor throughout the interview");
+            
+            if (strengths.length === 0) {
+                strengths.push("Shows enthusiasm and willingness to learn");
+                strengths.push("Demonstrates basic understanding of core concepts");
+            }
+            
+            document.getElementById('aiStrengths').innerHTML = strengths.map(strength => `
+                <div class="flex items-start space-x-2">
+                    <span class="text-green-500 mt-1">✓</span>
+                    <span class="text-gray-700">${strength}</span>
+                </div>
+            `).join('');
+            
+            // Generate improvements
+            const improvements = [];
+            if (analysis.communication < 60) improvements.push("Provide more detailed explanations and examples");
+            if (analysis.technical < 60) improvements.push("Deepen technical knowledge and include more specific details");
+            if (analysis.clarity < 60) improvements.push("Structure responses more clearly using frameworks like STAR");
+            if (overallScore < 6) improvements.push("Practice articulating thoughts more confidently");
+            
+            if (improvements.length === 0) {
+                improvements.push("Continue practicing to maintain consistency");
+                improvements.push("Explore advanced topics in your field");
+            }
+            
+            document.getElementById('aiImprovements').innerHTML = improvements.map(improvement => `
+                <div class="flex items-start space-x-2">
+                    <span class="text-orange-500 mt-1">→</span>
+                    <span class="text-gray-700">${improvement}</span>
+                </div>
+            `).join('');
+            
+            // Generate detailed feedback
+            generateDetailedFeedback(overallScore, analysis);
+            
+            // Generate learning path
+            generateLearningPath();
+        }
+
+        function generateDetailedFeedback(overallScore, analysis) {
+            let feedback = `Based on our ${interviewState.duration}-minute interview simulation, here's my comprehensive analysis:\n\n`;
+            
+            feedback += `**Overall Performance:** You scored ${overallScore.toFixed(1)}/10, which indicates `;
+            if (overallScore >= 8) feedback += "exceptional performance with strong readiness for senior roles.";
+            else if (overallScore >= 6.5) feedback += "solid performance with good potential for the target role.";
+            else if (overallScore >= 5) feedback += "decent foundation with clear areas for improvement.";
+            else feedback += "significant room for growth before pursuing this role.";
+            
+            feedback += `\n\n**Communication (${analysis.communication.toFixed(1)}/100):** `;
+            if (analysis.communication > 75) feedback += "Your responses were clear, well-articulated, and engaging. You demonstrated excellent verbal communication skills.";
+            else if (analysis.communication > 50) feedback += "Good communication overall, with room to be more detailed and engaging in your responses.";
+            else feedback += "Focus on providing more comprehensive answers with specific examples and clearer structure.";
+            
+            feedback += `\n\n**Technical Depth (${analysis.technical.toFixed(1)}/100):** `;
+            if (analysis.technical > 75) feedback += "Impressive technical knowledge with detailed explanations and practical insights.";
+            else if (analysis.technical > 50) feedback += "Solid technical foundation, but consider diving deeper into implementation details and trade-offs.";
+            else feedback += "Work on strengthening technical knowledge and providing more specific, detailed technical responses.";
+            
+            feedback += `\n\n**Response Clarity (${analysis.clarity.toFixed(1)}/100):** `;
+            if (analysis.clarity > 75) feedback += "Excellent structure and organization in your responses. Easy to follow your thought process.";
+            else if (analysis.clarity > 50) feedback += "Generally well-organized responses with some opportunities to improve structure.";
+            else feedback += "Focus on organizing your thoughts more clearly, perhaps using frameworks like STAR for behavioral questions.";
+            
+            document.getElementById('aiDetailedFeedback').innerHTML = feedback.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function generateLearningPath() {
+            const recommendations = [
+                {
+                    title: "Technical Skills Enhancement",
+                    description: "Focus on deepening your technical knowledge in key areas",
+                    actions: ["Practice coding problems daily", "Study system design patterns", "Build portfolio projects"]
+                },
+                {
+                    title: "Communication Improvement",
+                    description: "Enhance your ability to articulate complex ideas clearly",
+                    actions: ["Practice explaining technical concepts", "Record yourself answering questions", "Join public speaking groups"]
+                },
+                {
+                    title: "Interview Preparation",
+                    description: "Structured approach to interview readiness",
+                    actions: ["Practice with mock interviews", "Prepare STAR method stories", "Research company-specific questions"]
+                },
+                {
+                    title: "Industry Knowledge",
+                    description: "Stay current with industry trends and best practices",
+                    actions: ["Follow industry blogs and podcasts", "Attend virtual conferences", "Network with professionals"]
+                }
+            ];
+            
+            document.getElementById('learningPath').innerHTML = recommendations.map(rec => `
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <h4 class="font-semibold text-gray-900 mb-2">${rec.title}</h4>
+                    <p class="text-gray-600 text-sm mb-3">${rec.description}</p>
+                    <ul class="space-y-1">
+                        ${rec.actions.map(action => `
+                            <li class="flex items-start space-x-2 text-sm">
+                                <span class="text-blue-500 mt-1">•</span>
+                                <span class="text-gray-700">${action}</span>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        function exportReport() {
+            const reportData = {
+                interviewDetails: {
+                    role: interviewState.role,
+                    type: interviewState.type,
+                    aiModel: interviewState.aiModel,
+                    duration: interviewState.duration,
+                    date: interviewState.startTime.toISOString()
+                },
+                performance: {
+                    overallScore: ((interviewState.currentAnalysis.communication + 
+                                   interviewState.currentAnalysis.technical + 
+                                   interviewState.currentAnalysis.clarity) / 30).toFixed(1),
+                    communication: interviewState.currentAnalysis.communication.toFixed(1),
+                    technical: interviewState.currentAnalysis.technical.toFixed(1),
+                    clarity: interviewState.currentAnalysis.clarity.toFixed(1)
+                },
+                conversation: interviewState.messages,
+                timestamp: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(reportData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ai-interview-report-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function scheduleFollowUp() {
+            alert('Follow-up scheduling feature coming soon! For now, you can export your report and schedule a follow-up manually.');
+        }
+
+        function startNewInterview() {
+            // Reset state
+            interviewState = {
+                aiModel: '',
+                role: '',
+                experienceLevel: 'mid',
+                type: '',
+                duration: 30,
+                startTime: null,
+                endTime: null,
+                messages: [],
+                currentAnalysis: {
+                    communication: 0,
+                    technical: 0,
+                    clarity: 0
+                },
+                sessionTimer: null,
+                countdownTimer: null,
+                isPaused: false,
+                isEnded: false
+            };
+            
+            // Clear timers
+            if (interviewState.sessionTimer) clearInterval(interviewState.sessionTimer);
+            if (interviewState.countdownTimer) clearInterval(interviewState.countdownTimer);
+            
+            // Reset UI
+            summaryPhase.classList.add('hidden');
+            setupPhase.classList.remove('hidden');
+            
+            // Clear selections
+            document.getElementById('jobRole').value = '';
+            document.querySelectorAll('.ai-model-card, .interview-type-card').forEach(card => {
+                card.classList.remove('border-blue-500', 'border-green-500', 'border-purple-500');
+            });
+            document.querySelector('[data-duration="30"]').click();
+            
+            updateStartButton();
+        }
+
+        // Utility functions
+        function formatRoleName(role) {
+            return role.split('-').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+        }
+
+        function formatTypeName(type) {
+            return type.charAt(0).toUpperCase() + type.slice(1);
+        }
+
+        function formatExperienceLevel(level) {
+            const levels = {
+                'entry': 'Entry Level',
+                'mid': 'Mid Level',
+                'senior': 'Senior Level',
+                'lead': 'Lead/Principal'
+            };
+            return levels[level] || level;
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97b78afdb4679cd9',t:'MTc1NzI2MjEyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
